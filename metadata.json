@@ -1,0 +1,7 @@
+{
+  "name": "Zambia Freelancers",
+  "description": "A premier platform connecting Zambian creatives and freelancers to local and global opportunities, featuring high-quality verification and AI-powered job matching.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}
