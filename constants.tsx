@@ -1,3 +1,4 @@
+
 import { Freelancer, Job, UserRole, SuccessStory, BlogPost, Course, PartnerHub, LeaderboardEntry, Quiz, LiveEvent, Comment } from './types';
 
 export const COLORS = {
@@ -255,6 +256,11 @@ export const MOCK_FREELANCERS: Freelancer[] = [
     rating: 4.9,
     reviewCount: 42,
     hourlyRate: 350,
+    rates: [
+      { amount: 350, unit: 'hr' },
+      { amount: 2500, unit: 'day' },
+      { amount: 12000, unit: 'week' }
+    ],
     isVerified: true,
     avatar: 'https://picsum.photos/seed/mwamba/200/200',
     availability: 'Available Now',
@@ -273,6 +279,8 @@ export const MOCK_JOBS: Job[] = [
     description: 'Looking for a clean, modern aesthetic for our expanding fintech shop.',
     requiredSkills: ['Figma', 'UI/UX'],
     budget: 'K2,500',
+    budgetAmount: 2500,
+    budgetUnit: 'Total',
     type: 'Fixed',
     category: 'Graphic Design',
     location: 'Lusaka',
@@ -286,8 +294,10 @@ export const MOCK_JOBS: Job[] = [
     client: 'Southern Farms',
     description: 'Build a Python dashboard to track soil moisture across 500 hectares.',
     requiredSkills: ['Python', 'Data Science'],
-    budget: 'K7,000',
-    type: 'Fixed',
+    budget: 'K7,000 / month',
+    budgetAmount: 7000,
+    budgetUnit: 'month',
+    type: 'Hourly',
     category: 'Software Development',
     location: 'Remote',
     postedAt: '5h ago',

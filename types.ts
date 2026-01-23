@@ -1,9 +1,12 @@
+
 export enum UserRole {
   FREELANCER = 'FREELANCER',
   CLIENT = 'CLIENT',
   PARTNER = 'PARTNER',
   ADMIN = 'ADMIN'
 }
+
+export type AdminSubRole = 'SUPER' | 'STAFF';
 
 export type AccountType = 'Individual' | 'Agency';
 
@@ -14,6 +17,34 @@ export type OfferPlacement = 'Freelancer Academy' | 'Events Page';
 export type AvailabilityStatus = 'Available Now' | 'Part-time' | 'Full-time' | 'Next Month';
 
 export type LeadStatus = 'New' | 'Contacted' | 'Closed' | 'Not Interested';
+
+export type ContactPreference = 'On-Platform' | 'Direct-WhatsApp' | 'Direct-Email';
+
+export type RateUnit = 'hr' | 'day' | 'week' | 'month' | 'year';
+
+export interface Rate {
+  amount: number;
+  unit: RateUnit;
+}
+
+export interface Message {
+  id: string;
+  senderId: string;
+  text: string;
+  timestamp: string;
+  isRead: boolean;
+}
+
+export interface Conversation {
+  id: string;
+  participantId: string;
+  participantName: string;
+  participantAvatar: string;
+  lastMessage: string;
+  lastTimestamp: string;
+  messages: Message[];
+  unreadCount: number;
+}
 
 export interface Lead {
   id: string;
@@ -207,11 +238,15 @@ export interface Freelancer {
   rating: number;
   reviewCount: number;
   hourlyRate: number;
+  rates?: Rate[];
   isVerified: boolean;
   verificationStatus?: 'Pending' | 'Verified' | 'Rejected';
   avatar: string;
   portfolio: PortfolioItem[];
   availability: AvailabilityStatus;
+  contactPreference?: ContactPreference;
+  whatsapp?: string;
+  email?: string;
   nrcImage?: string;
   previousCompany?: string;
   nrcStatus?: string;
@@ -232,6 +267,8 @@ export interface Job {
   requiredSkills: string[];
   expectations?: string;
   budget: string;
+  budgetAmount?: number;
+  budgetUnit?: RateUnit | 'Total';
   type: 'Fixed' | 'Hourly';
   category: string;
   location: string;
@@ -247,6 +284,7 @@ export interface AppState {
     id: string;
     name: string;
     role: UserRole;
+    adminSubRole?: AdminSubRole;
     avatar: string;
     bannerImage?: string;
     email?: string;
@@ -263,5 +301,8 @@ export interface AppState {
     leadCredits?: number;
     title?: string;
     rating?: number;
+    contactPreference?: ContactPreference;
+    whatsapp?: string;
+    rates?: Rate[];
   } | null;
 }

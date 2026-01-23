@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
@@ -20,38 +21,48 @@ import EventsPage from './pages/EventsPage';
 import PodcastPage from './pages/PodcastPage';
 import PodcastGuestApplication from './pages/PodcastGuestApplication';
 import CommunityPage from './pages/CommunityPage';
+import DataProtection from './pages/DataProtection';
 import WhatsAppButton from './components/WhatsAppButton';
 import SupportChatbot from './components/SupportChatbot';
-import { UserRole, LearningPathItem, Lead } from './types';
+import { UserRole, LearningPathItem, Lead, Conversation, Message, Job, Freelancer as FreelancerType } from './types';
+import { MOCK_JOBS, MOCK_FREELANCERS } from './constants';
 
 const App: React.FC = () => {
   const [currentPage, setCurrentPage] = useState('home');
-  const [user, setUser] = useState<{
-    id: string;
-    name: string;
-    email?: string;
-    phone?: string;
-    location?: string;
-    role: UserRole;
-    avatar: string;
-    bio?: string;
-    title?: string;
-    rating?: number;
-    skills?: string[];
-    verifiedSkills?: string[];
-    points?: number;
-    hasPaidCommitment?: boolean;
-    isMasteryPassActive?: boolean;
-    isPartnerInstructor?: boolean;
-    partnerType?: any;
-    isVerifiedPartner?: boolean;
-    learningPath?: LearningPathItem[];
-    liveRegistrations?: string[];
-    leads?: Lead[];
-    leadCredits?: number;
-  } | null>(null);
+  
+  // Persistence Engine
+  const [user, setUser] = useState<any>(() => {
+    const saved = localStorage.getItem('zf_user');
+    return saved ? JSON.parse(saved) : null;
+  });
 
-  const [globalLeads, setGlobalLeads] = useState<Lead[]>([]);
+  const [jobs, setJobs] = useState<Job[]>(() => {
+    const saved = localStorage.getItem('zf_jobs');
+    return saved ? JSON.parse(saved) : MOCK_JOBS;
+  });
+
+  const [freelancers, setFreelancers] = useState<FreelancerType[]>(() => {
+    const saved = localStorage.getItem('zf_freelancers');
+    return saved ? JSON.parse(saved) : MOCK_FREELANCERS;
+  });
+
+  const [globalLeads, setGlobalLeads] = useState<Lead[]>(() => {
+    const saved = localStorage.getItem('zf_leads');
+    return saved ? JSON.parse(saved) : [];
+  });
+
+  const [conversations, setConversations] = useState<Conversation[]>(() => {
+    const saved = localStorage.getItem('zf_convs');
+    return saved ? JSON.parse(saved) : [];
+  });
+
+  useEffect(() => {
+    localStorage.setItem('zf_user', JSON.stringify(user));
+    localStorage.setItem('zf_jobs', JSON.stringify(jobs));
+    localStorage.setItem('zf_freelancers', JSON.stringify(freelancers));
+    localStorage.setItem('zf_leads', JSON.stringify(globalLeads));
+    localStorage.setItem('zf_convs', JSON.stringify(conversations));
+  }, [user, jobs, freelancers, globalLeads, conversations]);
 
   useEffect(() => {
     const handleHashChange = () => {
@@ -70,21 +81,11 @@ const App: React.FC = () => {
   };
 
   const handleLogin = (userData: any) => {
-    setUser({
-      ...userData,
-      email: userData.email || `${userData.name.toLowerCase().replace(/\s/g, '')}@example.zm`,
-      phone: userData.phone || `+260 97 ${Math.floor(1000000 + Math.random() * 9000000)}`,
-      location: userData.location || 'Lusaka',
-      verifiedSkills: userData.verifiedSkills || [],
-      points: userData.points || 0,
-      learningPath: userData.learningPath || [],
-      liveRegistrations: userData.liveRegistrations || [],
-      leadCredits: userData.role === UserRole.PARTNER ? (userData.leadCredits ?? 5) : 0,
-      rating: userData.rating || 4.8,
-      title: userData.title || "Pro Creative"
-    });
+    setUser(userData);
     if (userData.role === UserRole.ADMIN) {
       navigate('admin-review');
+    } else if (userData.role === UserRole.PARTNER) {
+      navigate('partner-dashboard');
     } else {
       navigate('dashboard');
     }
@@ -92,6 +93,9 @@ const App: React.FC = () => {
 
   const handleUpdateUser = (updatedUser: any) => {
     setUser(updatedUser);
+    if (updatedUser.role === UserRole.FREELANCER) {
+      setFreelancers(prev => prev.map(f => f.id === updatedUser.id ? { ...f, ...updatedUser } : f));
+    }
   };
 
   const handleLogout = () => {
@@ -99,84 +103,14 @@ const App: React.FC = () => {
     navigate('home');
   };
 
-  const handleLiveRegister = (eventId: string, eventTitle: string) => {
-    if (!user) {
-      navigate('login');
-      return;
-    }
-
-    if (user.liveRegistrations?.includes(eventId)) {
-      alert("You are already registered for this event!");
-      return;
-    }
-
-    const updatedUser = {
-      ...user,
-      liveRegistrations: [...(user.liveRegistrations || []), eventId]
-    };
-    setUser(updatedUser);
-    alert(`Success! Smart reminder set for "${eventTitle}".`);
-  };
-
-  // --- AUTOMATED WHATSAPP WORKFLOW: GUEST-TO-FREELANCER ---
-  const handleGuestRSVP = (guestName: string, guestPhone: string, offerTitle: string, partnerId: string) => {
-    const newLead: Lead = {
-      id: `guest-${Date.now()}`,
-      partnerId: partnerId === 'admin' ? 'BongoHive' : partnerId,
-      userName: guestName,
-      userEmail: 'guest@external.zm',
-      userPhone: guestPhone,
-      userCategory: "External Guest",
-      userRating: 0,
-      userLocation: "Unknown",
-      offerTitle,
-      timestamp: new Date().toLocaleString(),
-      status: 'New',
-      isRevealed: false,
-      isGuest: true
-    };
-    
-    setGlobalLeads(prev => [...prev, newLead]);
-    
-    // 1. PHASE 1: Immediate WhatsApp RSVP Confirmation + Conversion Nudge
-    const immediateMsg = `
-🇿🇲 You’re In! Your spot for ${offerTitle} is reserved.
-
-Hi ${guestName}, we’ve added you to the guest list. We’ll send you a reminder 1 hour before we start!
-
----
-💡 Did you know? Most attendees at this event are already earning money on Zambia Freelancers. Why not join them?
-
-🎁 Special Offer: Complete your profile today and we’ll give you a "Certified Learner" badge to help you land your first K500+ gig.
-
-👉 Tap here to start earning: https://zambiafreelancers.zm/register
-    `.trim();
-
-    console.log(`%c[WHATSAPP API TRIGGERED] To: ${guestPhone}`, "color: #25D366; font-weight: bold; font-size: 14px;");
-    console.log(`%cScript Content:`, "color: #0B1521; font-weight: bold;");
-    console.log(immediateMsg);
-
-    // 2. PHASE 2: 24-Hour Follow-up Simulation (Triggered if still a guest)
-    // For this prototype, we simulate the '24 hour' check after 15 seconds
-    setTimeout(() => {
-        const currentLeadStatus = globalLeads.find(l => l.userPhone === guestPhone);
-        if (!user || user.phone !== guestPhone) {
-            const followUpMsg = `Still just a guest? Don't miss out on the job board. Join 5,000+ Zambian pros here: https://zambiafreelancers.zm/register`;
-            console.log(`%c[WORKFLOW: 24HR FOLLOW-UP NUDGE] To: ${guestPhone}`, "color: #F4C542; font-weight: bold;");
-            console.log(followUpMsg);
-        }
-    }, 15000); 
-  };
-
+  // Event & Lead Handlers
   const handleInterest = (offerId: string, partnerId: string, offerTitle: string, date?: string) => {
-    if (!user) {
-      navigate('login');
-      return;
-    }
-
+    if (!user) { navigate('login'); return; }
+    
+    // Create lead record for Admin/Partner tracking
     const newLead: Lead = {
       id: `lead-${Date.now()}`,
-      partnerId: partnerId === 'admin' ? 'BongoHive' : partnerId,
+      partnerId,
       userName: user.name,
       userEmail: user.email || 'hidden@zf.com',
       userPhone: user.phone || 'hidden',
@@ -188,27 +122,46 @@ Hi ${guestName}, we’ve added you to the guest list. We’ll send you a reminde
       status: 'New',
       isRevealed: false
     };
-
     setGlobalLeads(prev => [...prev, newLead]);
-
-    const newPathItem: LearningPathItem = {
-      id: offerId,
-      title: offerTitle,
-      date: date || 'Upcoming',
-      type: 'Event',
-      partnerName: partnerId
-    };
-
-    if (user) {
-      setUser(prev => prev ? ({
-        ...prev,
-        learningPath: prev.learningPath?.find(i => i.id === offerId) 
-          ? prev.learningPath 
-          : [...(prev.learningPath || []), newPathItem]
-      }) : null);
-    }
     
+    // Add to user's personal learning path
+    const updatedUser = {
+        ...user,
+        learningPath: user.learningPath?.find((i:any) => i.id === offerId) 
+          ? user.learningPath 
+          : [...(user.learningPath || []), { id: offerId, title: offerTitle, date: date || 'Upcoming', type: 'Event', partnerName: partnerId }]
+    };
+    handleUpdateUser(updatedUser);
     alert(`Success! "${offerTitle}" added to your Learning Path.`);
+  };
+
+  const handleLiveRegister = (eventId: string, eventTitle: string) => {
+    if (!user) { navigate('login'); return; }
+    if (user.liveRegistrations?.includes(eventId)) return;
+    handleUpdateUser({
+      ...user,
+      liveRegistrations: [...(user.liveRegistrations || []), eventId]
+    });
+    alert(`Success! Reminder set for "${eventTitle}".`);
+  };
+
+  const handleGuestRSVP = (name: string, phone: string, offerTitle: string, partnerId: string) => {
+    const newLead: Lead = {
+      id: `lead-guest-${Date.now()}`,
+      partnerId,
+      userName: name,
+      userEmail: 'Guest User',
+      userPhone: phone,
+      userCategory: "Guest",
+      userRating: 0,
+      userLocation: "Unknown",
+      offerTitle: `[GUEST RSVP] ${offerTitle}`,
+      timestamp: new Date().toLocaleString(),
+      status: 'New',
+      isRevealed: false,
+      isGuest: true
+    };
+    setGlobalLeads(prev => [...prev, newLead]);
   };
 
   const renderPage = () => {
@@ -216,79 +169,49 @@ Hi ${guestName}, we’ve added you to the guest list. We’ll send you a reminde
       const industry = currentPage.split('/')[1];
       return <IndustryLanding industry={industry} onNavigate={navigate} />;
     }
-
     switch (currentPage) {
-      case 'home':
-        return <Home onNavigate={navigate} />;
-      case 'freelancers':
-        return <Freelancers user={user} onNavigate={navigate} />;
-      case 'jobs':
-        return <Jobs user={user} onNavigate={navigate} />;
-      case 'blog':
-        return <Blog onNavigate={navigate} />;
-      case 'academy':
-        return <FreelancerAcademy user={user} onNavigate={navigate} onUpdateUser={handleUpdateUser} onInterest={handleInterest} />;
-      case 'events':
-        return <EventsPage user={user} onNavigate={navigate} onInterest={handleInterest} onLiveRegister={handleLiveRegister} onGuestRSVP={handleGuestRSVP} />;
-      case 'podcast':
-        return <PodcastPage onNavigate={navigate} />;
-      case 'podcast-collab':
-        return <PodcastPage onNavigate={navigate} scrollToApply={true} />;
-      case 'podcast-apply':
-        return <PodcastGuestApplication onNavigate={navigate} user={user} />;
-      case 'community':
-        return <CommunityPage onNavigate={navigate} />;
-      case 'success-stories':
-        return <SuccessStories onNavigate={navigate} />;
-      case 'about':
-        return <About onNavigate={navigate} />;
-      case 'careers':
-        return <Careers onNavigate={navigate} />;
-      case 'partner-signup':
-        return <PartnerSignUp onRegister={handleLogin} onNavigate={navigate} />;
-      case 'admin-review':
-        return user?.role === UserRole.ADMIN ? (
-          <AdminReview onNavigate={navigate} />
-        ) : (
-          <Home onNavigate={navigate} />
-        );
-      case 'dashboard':
-        return user ? (
-          <Dashboard 
+      case 'home': return <Home onNavigate={navigate} />;
+      case 'freelancers': return <Freelancers freelancers={freelancers} user={user} onNavigate={navigate} onStartChat={() => navigate('dashboard')} />;
+      case 'jobs': return <Jobs jobs={jobs} user={user} onNavigate={navigate} />;
+      case 'blog': return <Blog onNavigate={navigate} />;
+      case 'academy': return <FreelancerAcademy user={user} onNavigate={navigate} onUpdateUser={handleUpdateUser} onInterest={handleInterest} />;
+      case 'data-protection': return <DataProtection onNavigate={navigate} />;
+      case 'admin-review': return user?.role === UserRole.ADMIN ? (
+          <AdminReview 
             user={user} 
             onNavigate={navigate} 
-            onUpdateUser={handleUpdateUser}
-            allLeads={globalLeads}
+            freelancers={freelancers} 
+            jobs={jobs} 
+            onUpdateFreelancers={setFreelancers}
+            onUpdateJobs={setJobs}
           />
-        ) : (
-          <Login onLogin={handleLogin} onNavigate={navigate} />
-        );
-      case 'verification':
-        return user ? <Verification user={user} onNavigate={navigate} /> : <Login onLogin={handleLogin} onNavigate={navigate} />;
-      case 'register':
-        return <Register onRegister={handleLogin} onNavigate={navigate} />;
-      case 'login':
-        return <Login onLogin={handleLogin} onNavigate={navigate} />;
-      default:
-        return <Home onNavigate={navigate} />;
+        ) : <Login onLogin={handleLogin} onNavigate={navigate} />;
+      case 'partner-dashboard':
+      case 'dashboard': return user ? (
+        <Dashboard 
+          user={user} 
+          onNavigate={navigate} 
+          onUpdateUser={handleUpdateUser} 
+          allLeads={globalLeads}
+          conversations={conversations} 
+          onSendMessage={() => {}} 
+          onPostJob={(job) => setJobs(prev => [job, ...prev])}
+        />
+      ) : <Login onLogin={handleLogin} onNavigate={navigate} />;
+      case 'register': return <Register onRegister={handleLogin} onNavigate={navigate} />;
+      case 'login': return <Login onLogin={handleLogin} onNavigate={navigate} />;
+      case 'events': return <EventsPage user={user} onNavigate={navigate} onInterest={handleInterest} onLiveRegister={handleLiveRegister} onGuestRSVP={handleGuestRSVP} />;
+      case 'podcast': return <PodcastPage onNavigate={navigate} />;
+      case 'community': return <CommunityPage onNavigate={navigate} />;
+      default: return <Home onNavigate={navigate} />;
     }
   };
 
   return (
     <div className="min-h-screen flex flex-col bg-neutral-light">
-      <Navbar 
-        currentPage={currentPage} 
-        onNavigate={navigate} 
-        user={user} 
-        onLogout={handleLogout} 
-      />
-      
-      <main className="flex-grow">
-        {renderPage()}
-      </main>
-
-      <Footer onNavigate={navigate} />
-      
+      {currentPage !== 'admin-review' && <Navbar currentPage={currentPage} onNavigate={navigate} user={user} onLogout={handleLogout} />}
+      <main className="flex-grow">{renderPage()}</main>
+      {currentPage !== 'admin-review' && <Footer onNavigate={navigate} />}
       <WhatsAppButton />
       <SupportChatbot />
     </div>

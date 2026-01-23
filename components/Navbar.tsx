@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { UserRole } from '../types';
 
@@ -37,6 +38,19 @@ const Navbar: React.FC<NavbarProps> = ({ currentPage, onNavigate, user, onLogout
   const [showCreatorsMenu, setShowCreatorsMenu] = useState(false);
 
   const isAdmin = user?.role === UserRole.ADMIN;
+  const isPartner = user?.role === UserRole.PARTNER;
+
+  const getDashboardPath = () => {
+    if (isAdmin) return 'admin-review';
+    if (isPartner) return 'partner-dashboard';
+    return 'dashboard';
+  };
+
+  const getDashboardLabel = () => {
+    if (isAdmin) return 'Admin Console';
+    if (isPartner) return 'Partner Hub';
+    return 'My Dashboard';
+  };
 
   return (
     <nav className="bg-white border-b border-gray-100 sticky top-0 z-50 shadow-sm">
@@ -113,13 +127,13 @@ const Navbar: React.FC<NavbarProps> = ({ currentPage, onNavigate, user, onLogout
             {user ? (
               <div className="flex items-center space-x-4 relative">
                 <button 
-                  onClick={() => onNavigate(isAdmin ? 'admin-review' : 'dashboard')}
-                  className="text-gray-600 hover:text-brand-teal text-sm font-medium"
+                  onClick={() => onNavigate(getDashboardPath())}
+                  className={`px-6 py-2 rounded-full text-sm font-black uppercase tracking-widest transition-all ${currentPage === getDashboardPath() ? 'bg-brand-navy text-white shadow-lg' : (isPartner ? 'bg-gold/10 text-gold-dark hover:bg-gold hover:text-brand-navy' : 'text-gray-600 hover:text-brand-teal')}`}
                 >
-                  {isAdmin ? 'Admin Console' : 'Dashboard'}
+                  {getDashboardLabel()}
                 </button>
                 <div 
-                  className={`h-10 w-10 rounded-full overflow-hidden border-2 cursor-pointer ${isAdmin ? 'border-red-500' : 'border-brand-teal'}`}
+                  className={`h-10 w-10 rounded-full overflow-hidden border-2 cursor-pointer ${isAdmin ? 'border-red-500' : (isPartner ? 'border-gold' : 'border-brand-teal')}`}
                   onClick={() => setShowUserMenu(!showUserMenu)}
                 >
                   <img src={user.avatar} alt="Profile" className="h-full w-full object-cover" />
@@ -128,15 +142,15 @@ const Navbar: React.FC<NavbarProps> = ({ currentPage, onNavigate, user, onLogout
                   <div className="absolute right-0 top-12 w-48 bg-white rounded-2xl shadow-xl border border-gray-100 py-2 z-50">
                     {!isAdmin && (
                       <button 
-                        onClick={() => { onNavigate('dashboard'); setShowUserMenu(false); }}
-                        className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-neutral-light"
+                        onClick={() => { onNavigate(getDashboardPath()); setShowUserMenu(false); }}
+                        className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-neutral-light font-bold"
                       >
-                        My Profile
+                        {isPartner ? 'Strategic Hub' : 'My Profile'}
                       </button>
                     )}
                     <button 
                       onClick={() => { onLogout(); setShowUserMenu(false); }}
-                      className="w-full text-left px-4 py-2 text-sm text-red-500 hover:bg-red-50"
+                      className="w-full text-left px-4 py-2 text-sm text-red-500 hover:bg-red-50 font-bold"
                     >
                       Log out
                     </button>
@@ -195,7 +209,7 @@ const Navbar: React.FC<NavbarProps> = ({ currentPage, onNavigate, user, onLogout
             <div className="pt-2 flex flex-col space-y-3">
               {user ? (
                 <>
-                  <button onClick={() => { onNavigate(isAdmin ? 'admin-review' : 'dashboard'); setIsOpen(false); }} className="w-full text-center text-brand-teal font-semibold py-2">{isAdmin ? 'Admin Console' : 'Dashboard'}</button>
+                  <button onClick={() => { onNavigate(getDashboardPath()); setIsOpen(false); }} className="w-full text-center text-brand-teal font-bold py-2">{getDashboardLabel()}</button>
                   <button onClick={() => { onLogout(); setIsOpen(false); }} className="w-full bg-red-500 text-white font-bold py-3 rounded-xl">Log out</button>
                 </>
               ) : (

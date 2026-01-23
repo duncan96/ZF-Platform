@@ -1,3 +1,4 @@
+
 import React, { useState, useMemo } from 'react';
 import { MOCK_LIVE_EVENTS, MOCK_CALENDAR_EVENTS, CalendarEvent } from '../constants';
 
@@ -39,6 +40,14 @@ const EventsPage: React.FC<EventsPageProps> = ({ user, onNavigate, onInterest, o
     e.preventDefault();
     if (!guestData.name || !guestData.phone || !activeEventForGuest) return;
     setIsSubmittingGuest(true);
+    
+    // Analytics Tracking
+    console.log('[Analytics] Guest RSVP Submission:', {
+      eventTitle: activeEventForGuest.title,
+      partnerId: 'admin',
+      timestamp: new Date().toISOString()
+    });
+
     setTimeout(() => {
       onGuestRSVP(guestData.name, guestData.phone, activeEventForGuest.title, 'admin');
       setIsSubmittingGuest(false);

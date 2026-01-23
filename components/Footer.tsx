@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { Logo } from './Navbar';
 
@@ -90,7 +91,7 @@ const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
         <div className="mt-8 flex flex-col md:flex-row justify-between items-center text-gray-500 text-xs">
           <p>© 2024 Zambia Freelancers. Built for the future of work.</p>
           <div className="flex space-x-6 mt-4 md:mt-0">
-            <span className="hover:text-white transition-colors cursor-pointer">Privacy Policy</span>
+            <span onClick={() => onNavigate?.('data-protection')} className="hover:text-white transition-colors cursor-pointer">Data Protection (Act No. 4 of 2021)</span>
             <span className="hover:text-white transition-colors cursor-pointer">Terms of Service</span>
           </div>
         </div>
